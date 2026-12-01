@@ -11,6 +11,15 @@ public enum Formatting {
         }
     }
 
+    /// "just now", "2 hours ago" (or "2 hr. ago" abbreviated). English, like the rest of the UI.
+    public static func relative(_ date: Date, now: Date = Date(), abbreviated: Bool = false) -> String {
+        if abs(now.timeIntervalSince(date)) < 45 { return "just now" }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.unitsStyle = abbreviated ? .abbreviated : .full
+        return formatter.localizedString(for: date, relativeTo: now)
+    }
+
     /// 1258 -> "+1,258" (GitHub-style grouping, whatever the Mac's region).
     public static func gain(_ n: Int) -> String { "+" + grouped(n) }
 

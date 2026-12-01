@@ -18,6 +18,26 @@ final class FormattingTests: XCTestCase {
         XCTAssertEqual(Formatting.gain(1_258), "+1,258")
     }
 
+    func testRelative() {
+        let now = Date(timeIntervalSince1970: 1_790_000_000)
+        XCTAssertEqual(Formatting.relative(now.addingTimeInterval(-5), now: now), "just now")
+        XCTAssertEqual(Formatting.relative(now.addingTimeInterval(-7_200), now: now), "2 hours ago")
+        XCTAssertTrue(Formatting.relative(now.addingTimeInterval(-7_200), now: now, abbreviated: true).contains("2"))
+    }
+
+    func testLanguageSummary() {
+        let repos = [
+            TrendingRepo(owner: "a", name: "1", language: "Rust", languageColorHex: "#dea584", stars: 1),
+            TrendingRepo(owner: "a", name: "2", language: "Go", languageColorHex: "#00ADD8", stars: 1),
+            TrendingRepo(owner: "a", name: "3", language: "Rust", stars: 1),
+            TrendingRepo(owner: "a", name: "4", stars: 1),
+        ]
+        let summary = TrendingBrowserView.languages(in: repos)
+        XCTAssertEqual(summary.map(\.name), ["Rust", "Go"])      // most repos first, repos without a language skipped
+        XCTAssertEqual(summary.map(\.count), [2, 1])
+        XCTAssertEqual(summary[0].hex, "#dea584")
+    }
+
     func testPeriodTitles() {
         XCTAssertEqual(TrendingPeriod.daily.title, "Today")
         XCTAssertEqual(TrendingPeriod.weekly.title, "This week")

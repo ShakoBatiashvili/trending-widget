@@ -12,7 +12,8 @@ Decisions agreed before building:
 | Rows and sizes | Small shows 3 repos, medium 5, large 8. Each row: repo name, owner, stars gained in the period (green), total stars, language dot. Large adds a one-line description. Clicking a row opens the repo in the browser; clicking elsewhere opens github.com/trending. |
 | Period and filters | A "Today / This week" picker in the widget's Edit menu. All languages, no language filter in v1. |
 | Refresh | The widget asks macOS for a refresh every 30 minutes (10 after a failure); macOS decides the real time. The last good result is cached so an offline Mac still shows data, marked "Offline". |
-| Host app | A small app that carries the widget and shows the full list (about 15 repos) with the same period picker. Closing its window quits it; the widget keeps working without it. |
+| Look | Warm terracotta accent (#D57455) on a gradient flame tile with a faint warm glow, gold/silver/bronze rank badges, green growth pills, thin bars comparing gains, soft bordered cards, tiny uppercase tracked labels. Adopted after review feedback that the first version looked dry; inspired by app.aitmpl.com/trending. Small widget gives #1 a hero treatment. |
+| Host app | A small app that carries the widget and shows the full list (about 15 repos) with the same period picker, stat cards and language filter chips. Closing its window quits it; the widget keeps working without it. |
 | Repo | Private on GitHub (`ShakoBatiashvili/trending-widget`), also added to GitHub Desktop. |
 
 Order of work (riskiest first): signing spike (does macOS load a free-team widget?), then parser and client against the real page,

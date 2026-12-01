@@ -2,11 +2,16 @@
 
 A macOS desktop widget that shows what's trending on GitHub: public, open-source repositories, in the style of the Stocks watchlist widget.
 
-| Small (3 repos) | Medium (5 repos) | Large (8 repos) |
-|---|---|---|
-| name, owner, stars gained | + language dot and total stars | + one-line description |
+<p>
+  <img src="docs/images/widget-small.png" width="158" alt="Small widget">
+  <img src="docs/images/widget-medium.png" width="338" alt="Medium widget">
+</p>
+<p><img src="docs/images/widget-large.png" width="338" alt="Large widget"></p>
 
-Each row opens the repository in your browser. Edit the widget (right-click it, Edit Widget) to choose **Today** or **This week**.
+Small shows the top 3 (the leader gets the stage), medium 5, large 8 with descriptions. Gold, silver and bronze badges mark the top three,
+the green pill is stars gained in the period, and the thin bar compares each repo's gain with the biggest in the list.
+
+Each row opens the repository in your browser (small: tap anywhere to open github.com/trending). Edit the widget (right-click it, Edit Widget) to choose **Today** or **This week**.
 
 ## Install
 
@@ -21,6 +26,16 @@ Then right-click the desktop, choose **Edit Widgets**, search for **GitHub Trend
 
 The signing team is read from your Apple Development certificate; set `TRENDING_TEAM_ID` to override it.
 
+## The app window
+
+Opening Trending.app shows the full list (about 15 repos) with a Today / This week toggle, three stat cards (top gainer, total stars
+gained, top language), language filter chips, and the ranked list. It is the same data the widget shows.
+
+<p><img src="docs/images/app-window.png" width="420" alt="App window"> <img src="docs/images/app-window-dark.png" width="420" alt="App window, dark"></p>
+
+*Screenshots use live data from 2 December 2026. The look borrows from [app.aitmpl.com/trending](https://app.aitmpl.com/trending/): warm terracotta
+accent, rank badges, growth pills, comparison bars and soft bordered cards.*
+
 ## Where the data comes from
 
 GitHub has no official trending API. The widget reads the public `github.com/trending` page, which is unofficial and could change.
@@ -32,10 +47,11 @@ never live to the minute.
 ## Develop
 
 ```sh
-swift test                                         # parser, client, cache, formatting (20 tests, real HTML fixtures)
+swift test                                         # parser, client, cache, formatting (22 tests, real HTML fixtures)
 swift run trendingctl fetch --period weekly        # live check: fetches and prints the list
 swift run trendingctl snapshot /tmp/shots --live   # renders the three sizes (light and dark) to PNG
 swift run trendingctl snapshot /tmp/shots --stale  # same, in the "Offline" state (--empty: "Can't reach GitHub")
+swift run trendingctl window /tmp/shots --live     # renders the app window (light and dark)
 ```
 
 Layout: `Sources/TrendingKit` (models, parser, client, cache, shared SwiftUI views), `Sources/trendingctl` (dev tool),

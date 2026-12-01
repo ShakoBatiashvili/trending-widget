@@ -15,13 +15,14 @@ public enum TrendingLayout: Sendable {
     public var linksRows: Bool { self != .small }
 }
 
-/// The widget's content, shared by the WidgetKit extension, the app and the snapshot tool.
+/// The widget's content, shared by the WidgetKit extension and the snapshot tool.
 /// It draws no background or padding: the widget container supplies both.
 public struct TrendingWidgetView: View {
     let snapshot: TrendingSnapshot?
     let isStale: Bool
     let layout: TrendingLayout
     let links: Bool
+    @Environment(\.colorScheme) private var scheme
 
     /// - Parameter links: make rows tappable (medium and large). Turn off only for `ImageRenderer`
     ///   snapshots, which cannot draw `Link`.
@@ -33,7 +34,7 @@ public struct TrendingWidgetView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: layout == .small ? 6 : 8) {
+        VStack(alignment: .leading, spacing: layout == .small ? 7 : 9) {
             header
             if let snapshot, !snapshot.repos.isEmpty {
                 rows(Array(snapshot.repos.prefix(layout.rowCount)))
@@ -47,49 +48,56 @@ public struct TrendingWidgetView: View {
     // MARK: Pieces
 
     private var header: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "flame.fill")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.orange)
+        HStack(spacing: 6) {
+            BrandTile(size: layout == .small ? 17 : 20)
             Text("Trending")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: layout == .small ? 12.5 : 14, weight: .bold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .layoutPriority(1)
             Spacer(minLength: 4)
-            Text(subtitle)
-                .font(.system(size: 10.5))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            if snapshot != nil {
+                if layout == .small {
+                    // No room for a capsule next to the title.
+                    Text(chipText)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(isStale ? Color.secondary : TrendingTheme.accentText(scheme))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                } else {
+                    PeriodChip(text: chipText, offline: isStale)
+                }
+            }
         }
     }
 
-    private var subtitle: String {
+    private var chipText: String {
         guard let snapshot else { return "" }
         if isStale {
             if layout == .small { return "Offline" } // no room for more
-            let formatter = RelativeDateTimeFormatter()
-            formatter.unitsStyle = .abbreviated
-            return "Offline · " + formatter.localizedString(for: snapshot.fetchedAt, relativeTo: Date())
+            return "Offline · " + Formatting.relative(snapshot.fetchedAt, abbreviated: true)
         }
-        return snapshot.source == .searchAPI ? "New & popular" : snapshot.period.title
+        if snapshot.source == .searchAPI { return layout == .small ? "New" : "New & popular" }
+        return layout == .small ? snapshot.period.shortTitle : snapshot.period.title
     }
 
     private func rows(_ repos: [TrendingRepo]) -> some View {
-        VStack(spacing: 0) {
+        let maxGain = Double(repos.compactMap(\.starsGained).max() ?? 0)
+        return VStack(spacing: layout == .large ? 3 : 0) {
             ForEach(Array(repos.enumerated()), id: \.element.id) { index, repo in
-                let isLast = index == repos.count - 1
+                let fraction: Double? = maxGain > 0 ? repo.starsGained.map { Double($0) / maxGain } : nil
+                let hero = layout == .small && index == 0
+                let row = RepoRow(repo: repo, rank: index + 1, layout: layout, fraction: fraction)
                 Group {
                     if layout.linksRows && links {
-                        Link(destination: repo.url) { RepoRow(repo: repo, layout: layout) }
+                        Link(destination: repo.url) { row }
                     } else {
-                        RepoRow(repo: repo, layout: layout)
+                        row
                     }
                 }
-                .frame(maxHeight: .infinity)
+                .frame(maxHeight: hero ? nil : CGFloat.infinity)
                 .overlay(alignment: .bottom) {
-                    if !isLast && layout.linksRows { Divider().opacity(0.55) }
+                    if layout == .medium && index < repos.count - 1 { Divider().opacity(0.45) }
                 }
             }
         }
@@ -115,40 +123,62 @@ public struct TrendingWidgetView: View {
 
 struct RepoRow: View {
     let repo: TrendingRepo
+    let rank: Int
     let layout: TrendingLayout
+    let fraction: Double?
 
     var body: some View {
         switch layout {
-        case .small: small
+        case .small: if rank == 1 { hero } else { compact }
         case .medium: medium
         case .large: large
         }
     }
 
-    // Name over owner, gain on the right.
-    private var small: some View {
-        HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 1) {
+    // Small widget: #1 gets the stage, with a bar showing how far ahead it is.
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                RankBadge(rank: rank, size: 19)
                 Text(repo.name)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.system(size: 13.5, weight: .bold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .minimumScaleFactor(0.75)
+            }
+            HStack(spacing: 6) {
                 Text(repo.owner)
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Spacer(minLength: 2)
+                gain(compact: true, size: 10)
             }
+            if let fraction { GainBar(fraction: fraction) }
+        }
+        .padding(.bottom, 2)
+    }
+
+    // Small widget, rows 2 and 3.
+    private var compact: some View {
+        HStack(spacing: 6) {
+            RankBadge(rank: rank, size: 15)
+            Text(repo.name)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
             Spacer(minLength: 2)
-            gain(compact: true)
+            gain(compact: true, size: 11, pill: false)
         }
         .frame(maxHeight: .infinity)
     }
 
-    // One line: dot, name, owner, gain and total on the right.
+    // One line: badge, name and owner, gain pill and total stars.
     private var medium: some View {
-        HStack(spacing: 6) {
-            LanguageDot(hex: repo.languageColorHex)
+        HStack(spacing: 7) {
+            RankBadge(rank: rank, size: 17)
             HStack(spacing: 4) {
                 Text(repo.name)
                     .font(.system(size: 12.5, weight: .semibold))
@@ -161,19 +191,19 @@ struct RepoRow: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            gain(compact: false)
+            gain(compact: false, size: 10.5)
             Text("★ " + Formatting.compact(repo.stars))
                 .font(.system(size: 10.5).monospacedDigit())
                 .foregroundStyle(.secondary)
-                .frame(minWidth: 46, alignment: .trailing)
+                .frame(minWidth: 44, alignment: .trailing)
         }
         .frame(maxHeight: .infinity)
     }
 
-    // Two lines: name and owner over a one-line description; gain over total on the right.
+    // Name and owner, a line with language and description, then a gain bar; pill and total on the right.
     private var large: some View {
-        HStack(spacing: 8) {
-            LanguageDot(hex: repo.languageColorHex)
+        HStack(alignment: .center, spacing: 9) {
+            RankBadge(rank: rank, size: 21)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(repo.name)
@@ -186,14 +216,18 @@ struct RepoRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                Text(repo.summary ?? repo.language ?? " ")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    if repo.languageColorHex != nil { LanguageDot(hex: repo.languageColorHex, size: 6) }
+                    Text(repo.summary ?? repo.language ?? " ")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                if let fraction { GainBar(fraction: fraction, height: 2.5) }
             }
             Spacer(minLength: 4)
-            VStack(alignment: .trailing, spacing: 2) {
-                gain(compact: false)
+            VStack(alignment: .trailing, spacing: 3) {
+                gain(compact: false, size: 11)
                 Text("★ " + Formatting.compact(repo.stars))
                     .font(.system(size: 10.5).monospacedDigit())
                     .foregroundStyle(.secondary)
@@ -202,39 +236,17 @@ struct RepoRow: View {
         .frame(maxHeight: .infinity)
     }
 
-    /// "+1,258" in green when the source knows the gain, otherwise the star total.
+    /// "+1,258" in a green pill when the source knows the gain, otherwise the star total.
     @ViewBuilder
-    private func gain(compact: Bool) -> some View {
+    private func gain(compact: Bool, size: CGFloat, pill: Bool = true) -> some View {
         if let gained = repo.starsGained {
-            Text(compact ? "+" + Formatting.compact(gained) : Formatting.gain(gained))
-                .font(.system(size: compact ? 11.5 : 12, weight: .semibold).monospacedDigit())
-                .foregroundStyle(.green)
-                .lineLimit(1)
+            let text = compact ? "+" + Formatting.compact(gained) : Formatting.gain(gained)
+            if pill { GainPill(text: text, size: size) } else { GainText(text: text, size: size) }
         } else {
             Text("★ " + Formatting.compact(repo.stars))
-                .font(.system(size: 11.5, weight: .medium).monospacedDigit())
+                .font(.system(size: size + 0.5, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
-    }
-}
-
-struct LanguageDot: View {
-    let hex: String?
-    var body: some View {
-        Circle()
-            .fill(Color(hex: hex) ?? Color.secondary.opacity(0.35))
-            .frame(width: 7, height: 7)
-    }
-}
-
-extension Color {
-    /// "#3572A5" or "#35A" (case-insensitive); anything else gives nil.
-    init?(hex: String?) {
-        guard var s = hex?.trimmingCharacters(in: .whitespaces), s.hasPrefix("#") else { return nil }
-        s.removeFirst()
-        if s.count == 3 { s = s.map { "\($0)\($0)" }.joined() }
-        guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
-        self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
     }
 }

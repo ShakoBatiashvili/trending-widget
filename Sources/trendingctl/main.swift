@@ -5,6 +5,7 @@ import TrendingKit
 // trendingctl: developer tool for the widget's data and looks.
 //   trendingctl fetch [--period daily|weekly] [--limit N]    live network check, prints the list
 //   trendingctl snapshot <dir> [--live] [--stale] [--empty]   renders the three widget sizes as PNGs
+//   trendingctl window <dir> [--live] [--stale] [--empty]     renders the app window as PNGs
 
 let args = Array(CommandLine.arguments.dropFirst())
 
@@ -37,7 +38,7 @@ func renderSnapshots(into dir: URL, snapshot: TrendingSnapshot?, stale: Bool) th
             let card = TrendingWidgetView(snapshot: snapshot, isStale: stale, layout: layout, links: false)
                 .padding(16)
                 .frame(width: size.width, height: size.height)
-                .background(Color(nsColor: dark ? NSColor(white: 0.16, alpha: 1) : NSColor.white))
+                .background(TrendingWidgetBackground())
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .environment(\.colorScheme, dark ? .dark : .light)
             let renderer = ImageRenderer(content: card)
@@ -53,7 +54,53 @@ func renderSnapshots(into dir: URL, snapshot: TrendingSnapshot?, stale: Bool) th
     }
 }
 
+@MainActor
+func renderWindow(into dir: URL, snapshot: TrendingSnapshot?, stale: Bool) throws {
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    _ = NSApplication.shared
+    let size = NSSize(width: 660, height: 860)
+    for dark in [false, true] {
+        var period = snapshot?.period ?? .daily
+        let load: TrendingLoad? = snapshot.map { stale ? .cached($0, error: "offline") : .fresh($0) }
+        let root = TrendingBrowserView(load: load, isLoading: false,
+                                       period: Binding(get: { period }, set: { period = $0 }), onRefresh: {})
+        let host = NSHostingView(rootView: root)
+        host.frame = NSRect(origin: .zero, size: size)
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+        host.layoutSubtreeIfNeeded()
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
+            throw NSError(domain: "trendingctl", code: 2, userInfo: [NSLocalizedDescriptionKey: "no bitmap"])
+        }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        guard let png = rep.representation(using: .png, properties: [:]) else {
+            throw NSError(domain: "trendingctl", code: 3, userInfo: [NSLocalizedDescriptionKey: "png failed"])
+        }
+        let file = dir.appendingPathComponent("window-\(dark ? "dark" : "light").png")
+        try png.write(to: file)
+        print("wrote \(file.path)")
+    }
+}
+
 switch args.first {
+case "window":
+    guard args.count >= 2, !args[1].hasPrefix("--") else { print("usage: trendingctl window <dir> [--live] [--stale] [--empty]"); exit(2) }
+    var snapshot: TrendingSnapshot? = TrendingSnapshot.sample
+    if args.contains("--live") {
+        guard let live = await fetchLive(limit: 25) else { exit(1) }
+        snapshot = live
+    }
+    if args.contains("--empty") { snapshot = nil }
+    do {
+        let shown = snapshot
+        try await MainActor.run { try renderWindow(into: URL(fileURLWithPath: args[1]), snapshot: shown, stale: args.contains("--stale")) }
+    } catch {
+        print("error: \(error)")
+        exit(1)
+    }
 case "fetch":
     let limit = Int(option("--limit") ?? "") ?? 10
     guard let snapshot = await fetchLive(limit: limit) else { exit(1) }
