@@ -1,0 +1,49 @@
+{
+  "total_count": 2171311,
+  "items": [
+    {
+      "full_name": "QuixiAI/nvdriver",
+      "name": "nvdriver",
+      "owner": {
+        "login": "QuixiAI"
+      },
+      "description": null,
+      "language": "Rust",
+      "stargazers_count": 3840,
+      "html_url": "https://github.com/QuixiAI/nvdriver"
+    },
+    {
+      "full_name": "gary23w/f-ck_data_brokers",
+      "name": "f-ck_data_brokers",
+      "owner": {
+        "login": "gary23w"
+      },
+      "description": "f*ck_data_brokers.py is a free, open-source Python script that sends opt-out and deletion requests to data brokers on your behalf.",
+      "language": "Python",
+      "stargazers_count": 3585,
+      "html_url": "https://github.com/gary23w/f-ck_data_brokers"
+    },
+    {
+      "full_name": "readmet3xt-lab/foxhound",
+      "name": "foxhound",
+      "owner": {
+        "login": "readmet3xt-lab"
+      },
+      "description": "A compatibility layer that runs Xbox Series (GDK) executables on Windows: console Direct3D 12 and GPU shaders translated to PC Direct3D 12/DXIL, plus the console's memory, file, audio and input APIs. Developed and tested against one title so far; contains no game files.",
+      "language": "Rust",
+      "stargazers_count": 2705,
+      "html_url": "https://github.com/readmet3xt-lab/foxhound"
+    },
+    {
+      "full_name": "sol1560/Captae",
+      "name": "Captae",
+      "owner": {
+        "login": "sol1560"
+      },
+      "description": "Local media downloader and library for macOS, Windows and Linux, with a browser extension and an MCP server for AI assistants",
+      "language": "Rust",
+      "stargazers_count": 1655,
+      "html_url": "https://github.com/sol1560/Captae"
+    }
+  ]
+}
