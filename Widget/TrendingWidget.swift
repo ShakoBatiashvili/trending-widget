@@ -59,7 +59,7 @@ struct TrendingEntryView: View {
         TrendingWidgetView(snapshot: entry.snapshot, isStale: entry.isStale, layout: layout)
             // Tapping anywhere that is not a repo opens GitHub's own trending page.
             .widgetURL(URL(string: "https://github.com/trending?since=\(entry.period.rawValue)"))
-            .containerBackground(.background, for: .widget)
+            .containerBackground(for: .widget) { TrendingWidgetBackground() }
     }
 }
 
