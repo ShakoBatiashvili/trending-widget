@@ -1,0 +1,72 @@
+name: TrendingWidget
+options:
+  bundleIdPrefix: app.trendingwidget
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+packages:
+  TrendingKit:
+    path: .
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: 1.0.0
+    CURRENT_PROJECT_VERSION: 1
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  TrendingWidget:
+    type: application
+    platform: macOS
+    sources: [App]
+    dependencies:
+      - target: TrendingWidgetExtension
+      - package: TrendingKit
+    entitlements:
+      path: App/TrendingWidget.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Trending
+        CFBundleName: TrendingWidget
+        LSApplicationCategoryType: public.app-category.developer-tools
+        CFBundleIconFile: AppIcon
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.trendingwidget.app
+        PRODUCT_NAME: Trending
+  TrendingWidgetExtension:
+    type: app-extension
+    platform: macOS
+    sources: [Widget]
+    dependencies:
+      - package: TrendingKit
+    entitlements:
+      path: Widget/TrendingWidgetExtension.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: GitHub Trending
+        CFBundleName: TrendingWidgetExtension
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.trendingwidget.app.widget
+        PRODUCT_NAME: TrendingWidgetExtension
+        SKIP_INSTALL: YES
+schemes:
+  TrendingWidget:
+    build:
+      targets:
+        TrendingWidget: all
+    run:
+      config: Debug
+    archive:
+      config: Release
